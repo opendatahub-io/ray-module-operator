@@ -156,6 +156,7 @@ var _ = Describe("Ray Controller", Ordered, func() {
 
 				ray := &componentsv1alpha1.Ray{}
 				g.Expect(k8sClient.Get(ctx, rayCR, ray)).To(Succeed())
+				g.Expect(ray.Spec.PodMonitor).To(Equal(common.Managed))
 				owned := false
 				for _, ref := range dep.OwnerReferences {
 					if ref.UID == ray.UID && ref.Kind == "Ray" {
@@ -237,6 +238,23 @@ var _ = Describe("Ray Controller", Ordered, func() {
 				}
 				g.Expect(found).To(BeTrue(), "Degraded condition not found")
 			}, timeout, interval).Should(Succeed())
+
+			for _, state := range []common.ManagementState{common.Removed, common.Managed} {
+				By(fmt.Sprintf("rendering PodMonitor=%s on the KubeRay Deployment", state))
+				Eventually(func(g Gomega) {
+					ray := &componentsv1alpha1.Ray{}
+					g.Expect(k8sClient.Get(ctx, rayCR, ray)).To(Succeed())
+					ray.Spec.PodMonitor = state
+					g.Expect(k8sClient.Update(ctx, ray)).To(Succeed())
+				}, timeout, interval).Should(Succeed())
+				Eventually(func(g Gomega) {
+					dep := &appsv1.Deployment{}
+					g.Expect(k8sClient.Get(ctx, types.NamespacedName{Name: deploymentName, Namespace: testNamespace}, dep)).To(Succeed())
+					g.Expect(dep.UID).To(Equal(originalUID))
+					g.Expect(dep.Spec.Template.Spec.Containers[0].Args).To(ContainElement(
+						fmt.Sprintf("--feature-gates=RayClusterNetworkPolicy=true,RayClusterMTLS=true,RayClusterPodMonitor=%t", state != common.Removed)))
+				}, timeout, interval).Should(Succeed())
+			}
 
 			By("marking the KubeRay Deployment available")
 			Eventually(func(g Gomega) {
@@ -492,6 +510,17 @@ var _ = Describe("Ray Controller", Ordered, func() {
 			Expect(err.Error()).To(ContainSubstring("Ray name must be default-ray"))
 		})
 	})
+
+	Context("PodMonitor state validation", func() {
+		It("should reject unsupported states", func() {
+			for _, state := range []common.ManagementState{"removed", "Unmanaged", "Force"} {
+				invalid := newRayCR("")
+				invalid.Spec.PodMonitor = state
+				err := k8sClient.Create(ctx, invalid)
+				Expect(errors.IsInvalid(err)).To(BeTrue(), "unsupported state %q must be rejected: %v", state, err)
+			}
+		})
+	})
 })
 
 func newRayCR(applicationsNamespace string) *componentsv1alpha1.Ray {
@@ -561,7 +590,7 @@ func inTreeDeployment() *appsv1.Deployment {
 				},
 				Spec: corev1.PodSpec{
 					Containers: []corev1.Container{{
-						Name:  "manager",
+						Name:  "kuberay-operator",
 						Image: inTreeImage,
 					}},
 				},

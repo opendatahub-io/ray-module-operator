@@ -20,13 +20,17 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strconv"
+	"strings"
 
+	"github.com/opendatahub-io/odh-platform-utilities/api/common"
 	"github.com/opendatahub-io/odh-platform-utilities/framework/controller/actions"
 	"github.com/opendatahub-io/odh-platform-utilities/framework/controller/actions/gc"
 	"github.com/opendatahub-io/odh-platform-utilities/framework/controller/types"
 	"github.com/opendatahub-io/odh-platform-utilities/pkg/render/kustomize"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
+	componentsv1alpha1 "github.com/opendatahub-io/ray-module-operator/api/v1alpha1"
 	"github.com/opendatahub-io/ray-module-operator/internal/constants"
 )
 
@@ -74,6 +78,12 @@ func RenderKustomize(basePath string, namespaceFn actions.Getter[string]) action
 			rr.Resources = append(rr.Resources, resources...)
 		}
 
+		ray := rr.Instance.(*componentsv1alpha1.Ray)
+		enabled := ray.Spec.PodMonitor != common.Removed
+		if err := setPodMonitorFeatureGate(rr.Resources, enabled); err != nil {
+			return err
+		}
+
 		rr.Generated = true
 
 		return nil
@@ -110,4 +120,55 @@ func stampPartOfLabels(objs []unstructured.Unstructured) {
 		labels[gc.DefaultPartOfLabelKey] = constants.ComponentName
 		objs[i].SetLabels(labels)
 	}
+}
+
+func setPodMonitorFeatureGate(resources []unstructured.Unstructured, enabled bool) error {
+	for i := range resources {
+		obj := &resources[i]
+		if obj.GetAPIVersion() != "apps/v1" || obj.GetKind() != "Deployment" || obj.GetName() != "kuberay-operator" {
+			continue
+		}
+		containers, _, err := unstructured.NestedSlice(obj.Object, "spec", "template", "spec", "containers")
+		if err != nil {
+			return fmt.Errorf("read KubeRay containers: %w", err)
+		}
+		for j := range containers {
+			container, ok := containers[j].(map[string]any)
+			if !ok || container["name"] != "kuberay-operator" {
+				continue
+			}
+			args, _, err := unstructured.NestedStringSlice(container, "args")
+			if err != nil {
+				return fmt.Errorf("read KubeRay arguments: %w", err)
+			}
+			gate := "RayClusterPodMonitor=" + strconv.FormatBool(enabled)
+			found := false
+			for k, arg := range args {
+				if value, ok := strings.CutPrefix(arg, "--feature-gates="); ok {
+					gates := []string{}
+					for existing := range strings.SplitSeq(value, ",") {
+						name, _, _ := strings.Cut(existing, "=")
+						if name != "RayClusterPodMonitor" && existing != "" {
+							gates = append(gates, existing)
+						}
+					}
+					args[k] = "--feature-gates=" + strings.Join(append(gates, gate), ",")
+					found = true
+				}
+			}
+			if !found {
+				args = append(args, "--feature-gates="+gate)
+			}
+			if err := unstructured.SetNestedStringSlice(container, args, "args"); err != nil {
+				return fmt.Errorf("set KubeRay arguments: %w", err)
+			}
+			containers[j] = container
+			if err := unstructured.SetNestedSlice(obj.Object, containers, "spec", "template", "spec", "containers"); err != nil {
+				return fmt.Errorf("set KubeRay containers: %w", err)
+			}
+			return nil
+		}
+		return fmt.Errorf("KubeRay operator container not found in Deployment %s", obj.GetName())
+	}
+	return fmt.Errorf("KubeRay operator Deployment not found in rendered manifests")
 }

@@ -55,6 +55,21 @@ the pinned upstream KubeRay commits.
 Release the [PodMonitor RBAC update](https://redhat.atlassian.net/browse/RHAI-23212)
 with or before the [KubeRay PodMonitor controller](https://redhat.atlassian.net/browse/RHAI-23206).
 
+### Monitoring
+
+Set `spec.components.ray.podMonitor: Removed` in the DataScienceCluster to
+turn off automatic Ray workload monitoring. The platform projects this value to
+`Ray/default-ray`; this operator renders it as the KubeRay
+`RayClusterPodMonitor` feature gate. Allowed values are `Managed` and `Removed`,
+with `Managed` as the default. Disabling removes owned PodMonitors and metrics
+ingress policies; re-enabling restores them without restarting Ray workloads.
+Changing the value rolls the KubeRay operator Deployment. This requires a KubeRay
+image supporting the feature gate.
+
+Release this module's CRD and controller before exposing the DSC field. Update
+both ODH and RHOAI module manifest pins in the platform operator to revisions
+containing the new CRD; an older schema drops the new field.
+
 ## License
 
 Copyright 2026.

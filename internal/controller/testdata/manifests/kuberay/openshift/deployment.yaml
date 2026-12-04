@@ -15,7 +15,10 @@ spec:
         app: kuberay-operator
     spec:
       containers:
-        - name: manager
+        - name: kuberay-operator
           image: quay.io/opendatahub/kuberay-operator:test
+          args:
+            - --leader-elect=true
+            - --feature-gates=RayClusterNetworkPolicy=true,RayClusterMTLS=true,RayClusterPodMonitor=true
           ports:
             - containerPort: 8080

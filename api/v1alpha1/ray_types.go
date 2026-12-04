@@ -32,6 +32,14 @@ type RaySpec struct {
 	// operand resources. Projected by the platform operator; immutable once set.
 	// +optional
 	ApplicationsNamespace string `json:"applicationsNamespace,omitempty"`
+
+	// PodMonitor controls automatic UWM monitoring for Ray workloads.
+	// Removed deletes existing owned PodMonitors and metrics ingress policies.
+	// Defaults to Managed when omitted.
+	// +kubebuilder:validation:Enum=Managed;Removed
+	// +kubebuilder:default=Managed
+	// +optional
+	PodMonitor common.ManagementState `json:"podMonitor,omitempty"`
 }
 
 // Distribution describes the platform distribution context the module
