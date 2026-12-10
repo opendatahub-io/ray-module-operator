@@ -67,6 +67,8 @@ import (
 // +kubebuilder:rbac:groups=batch,resources=jobs,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=cert-manager.io,resources=certificates;issuers,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=cert-manager.io,resources=certificates/status,verbs=get;update;patch
+// KubeRay's latest RBAC also manages ClusterIssuers.
+// +kubebuilder:rbac:groups=cert-manager.io,resources=clusterissuers,verbs=get
 // +kubebuilder:rbac:groups=discovery.k8s.io,resources=endpointslices,verbs=get;list;watch
 // +kubebuilder:rbac:groups=extensions,resources=ingresses,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=gateway.networking.k8s.io,resources=gateways;httproutes;referencegrants,verbs=get;list;watch;create;update;patch;delete
@@ -79,7 +81,13 @@ import (
 // +kubebuilder:rbac:groups=ray.io,resources=rayclusters/finalizers;rayjobs/finalizers;rayservices/finalizers;raycronjobs/finalizers,verbs=get;update
 // +kubebuilder:rbac:groups=ray.io,resources=rayclusters/status;rayservices/status;raycronjobs/status,verbs=get;list;update;patch
 // +kubebuilder:rbac:groups=ray.io,resources=rayjobs/status,verbs=get;list;update;patch;create;delete
+// KubeRay's latest RBAC includes RayHistoryServer resources.
+// +kubebuilder:rbac:groups=ray.io,resources=rayhistoryservers,verbs=get;list;watch;patch;update
+// +kubebuilder:rbac:groups=ray.io,resources=rayhistoryservers/finalizers,verbs=update
+// +kubebuilder:rbac:groups=ray.io,resources=rayhistoryservers/status,verbs=get;patch;update
 // +kubebuilder:rbac:groups=rbac.authorization.k8s.io,resources=clusterroles;clusterrolebindings;roles;rolebindings,verbs=get;list;watch;create;update;patch;delete
+// KubeRay binds its service account to the system auth delegator role.
+// +kubebuilder:rbac:groups=rbac.authorization.k8s.io,resources=clusterroles,resourceNames="system:auth-delegator",verbs=bind
 // +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=mutatingwebhookconfigurations;validatingwebhookconfigurations,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=apiextensions.k8s.io,resources=customresourcedefinitions,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=security.openshift.io,resources=securitycontextconstraints,verbs=get;list;watch;create;update;patch;delete

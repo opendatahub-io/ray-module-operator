@@ -26,7 +26,7 @@ USE_LOCAL="${USE_LOCAL:-true}"
 #   4. "tag@sha"         - fetch tag, reset to specific commit
 
 declare -A ODH_COMPONENT_MANIFESTS=(
-    ["kuberay"]="opendatahub-io:kuberay:dev@49b93bc634a45a664ce91b156b02740d4b957834:ray-operator/config"
+    ["kuberay"]="opendatahub-io:kuberay:dev@bd6361a84de453a5347f6fc88c0e85a9333da764:ray-operator/config"
 )
 
 declare -A RHOAI_COMPONENT_MANIFESTS=(
