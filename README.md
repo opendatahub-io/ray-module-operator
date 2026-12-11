@@ -36,6 +36,14 @@ make test
 make lint
 ```
 
+### Konflux-equivalent build check (PR lane)
+
+See [docs/component-build-release-check.md](docs/component-build-release-check.md). Fast local run:
+
+```sh
+SKIP_DOCKER=1 ./scripts/validate-build.sh
+```
+
 ### Docker Build
 
 ```sh
