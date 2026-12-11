@@ -870,7 +870,7 @@ metadata:
   labels:
     app.kubernetes.io/component: ray-module-operator
     app.kubernetes.io/name: ray-module-operator
-  name: ray-module-operator-config-f68mdchc5b
+  name: ray-module-operator-config-9tm8ddgt9f
   namespace: __OPERATOR_NAMESPACE__
 ---
 apiVersion: v1
@@ -893,3 +893,29 @@ spec:
     app.kubernetes.io/component: ray-module-operator
     app.kubernetes.io/name: ray-module-operator
     control-plane: controller-manager
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/component: ray-module-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: ray-module-operator
+  name: allow-metrics-traffic
+  namespace: __OPERATOR_NAMESPACE__
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              metrics: enabled
+      ports:
+        - port: 8443
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: ray-module-operator
+      app.kubernetes.io/name: ray-module-operator
+      control-plane: controller-manager
+  policyTypes:
+    - Ingress

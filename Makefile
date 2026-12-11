@@ -1,3 +1,5 @@
+include scripts/lint-manifests.mk
+
 # Image URL to use all building/pushing image targets
 IMG ?= quay.io/opendatahub/odh-ray-module-operator:latest
 # YEAR defines the year value used for substituting the YEAR placeholder in the boilerplate header.
