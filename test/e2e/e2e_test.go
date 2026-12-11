@@ -167,6 +167,13 @@ var _ = Describe("Manager", Ordered, func() {
 
 			// +kubebuilder:scaffold:e2e-metrics-webhooks-readiness
 
+			// allow-metrics-traffic only permits :8443 from namespaces labeled metrics=enabled.
+			By("labeling the operator namespace for metrics scraping")
+			cmd = exec.Command("kubectl", "label", "namespace", namespace,
+				"metrics=enabled", "--overwrite")
+			_, err = utils.Run(cmd)
+			Expect(err).NotTo(HaveOccurred(), "Failed to label namespace for metrics NetworkPolicy")
+
 			By("creating the curl-metrics pod to access the metrics endpoint")
 			cmd = exec.Command("kubectl", "run", "curl-metrics", "--restart=Never",
 				"--namespace", namespace,
