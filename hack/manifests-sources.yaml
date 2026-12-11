@@ -9,5 +9,5 @@ components:
       snapshot: opt/manifests/odh/kuberay
     rhoai:
       repository: https://github.com/red-hat-data-services/kuberay
-      ref: main@54d25df96098d88f56a5e6d107f1ad59c6f5cbca
+      ref: main@ceed121f2aacdb733388aad98c26fe4d50d61204
       snapshot: opt/manifests/rhoai/kuberay
