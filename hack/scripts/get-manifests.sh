@@ -30,7 +30,7 @@ declare -A ODH_COMPONENT_MANIFESTS=(
 )
 
 declare -A RHOAI_COMPONENT_MANIFESTS=(
-    ["kuberay"]="red-hat-data-services:kuberay:main@54d25df96098d88f56a5e6d107f1ad59c6f5cbca:ray-operator/config"
+    ["kuberay"]="red-hat-data-services:kuberay:main@ceed121f2aacdb733388aad98c26fe4d50d61204:ray-operator/config"
 )
 
 # Select manifests based on platform type
