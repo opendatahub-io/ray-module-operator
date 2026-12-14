@@ -1,4 +1,4 @@
-# ray-module-operator
+# ray-module-operator README
 
 Module operator for the Ray component in OpenDataHub. Manages the lifecycle of the
 KubeRay operator (install, upgrade, status, removal) as part of the ODH modular architecture.
