@@ -65,14 +65,13 @@ with or before the [KubeRay PodMonitor controller](https://redhat.atlassian.net/
 
 ### Monitoring
 
-Set `spec.components.ray.podMonitor: Removed` in the DataScienceCluster to
-turn off automatic Ray workload monitoring. The platform projects this value to
-`Ray/default-ray`; this operator renders it as the KubeRay
-`RayClusterPodMonitor` feature gate. Allowed values are `Managed` and `Removed`,
-with `Managed` as the default. Disabling removes owned PodMonitors and metrics
-ingress policies; re-enabling restores them without restarting Ray workloads.
-Changing the value rolls the KubeRay operator Deployment. This requires a KubeRay
-image supporting the feature gate.
+KubeRay metrics monitoring is opt-in per `RayCluster` via the PodMonitor
+annotation (see upstream KubeRay OpenShift docs). The DSC field
+`spec.components.ray.podMonitor` (`Managed` / `Removed`) is retained for API
+compatibility; it no longer toggles a KubeRay feature gate after
+[RHAI-151518](https://redhat.atlassian.net/browse/RHAI-151518). Global disable
+semantics for `Removed` should be reimplemented against the annotation-based
+controller in a follow-up if still required.
 
 Release this module's CRD and controller before exposing the DSC field. Update
 both ODH and RHOAI module manifest pins in the platform operator to revisions
