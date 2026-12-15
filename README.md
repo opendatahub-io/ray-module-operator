@@ -65,18 +65,32 @@ with or before the [KubeRay PodMonitor controller](https://redhat.atlassian.net/
 
 ### Monitoring
 
-Set `spec.components.ray.podMonitor: Removed` in the DataScienceCluster to
-turn off automatic Ray workload monitoring. The platform projects this value to
-`Ray/default-ray`; this operator renders it as the KubeRay
-`RayClusterPodMonitor` feature gate. Allowed values are `Managed` and `Removed`,
-with `Managed` as the default. Disabling removes owned PodMonitors and metrics
-ingress policies; re-enabling restores them without restarting Ray workloads.
-Changing the value rolls the KubeRay operator Deployment. This requires a KubeRay
-image supporting the feature gate.
+**Release pairing:** Ship this module together with a KubeRay operator image that
+includes [opendatahub-io/kuberay#284](https://github.com/opendatahub-io/kuberay/pull/284)
+(no `RayClusterPodMonitor` feature gate). The bundled `params.env` image tag is a
+snapshot default; installs override the operand image via platform `RELATED_IMAGE_*`
+values.
 
-Release this module's CRD and controller before exposing the DSC field. Update
-both ODH and RHOAI module manifest pins in the platform operator to revisions
-containing the new CRD; an older schema drops the new field.
+**Workload metrics:** KubeRay creates PodMonitors only when a `RayCluster` (or
+RayJob-managed cluster) carries the monitoring opt-in annotation documented in
+upstream KubeRay `DEVELOPMENT.md`. Ray-module-operator does not annotate
+RayClusters; platform components, users, or supporting controllers must set it.
+
+**Upgrade impact:** Previously, `spec.components.ray.podMonitor: Managed` (DSC
+default) enabled monitoring through the removed feature gate. After this fix,
+clusters that never had the annotation will not get PodMonitors until the
+annotation is applied; existing PodMonitors are not removed by this change alone.
+
+**DSC field `spec.components.ray.podMonitor`:** Still projected to `Ray/default-ray`
+for schema compatibility. The module operator does not map it to Deployment args or
+feature gates anymore ([RHAI-151518](https://redhat.atlassian.net/browse/RHAI-151518)).
+Reimplementing global disable for `Removed` (delete owned monitors / block creation)
+is follow-up work if product still requires it.
+
+Operand overlays set `RHOAI_MONITORING_*` on the KubeRay Deployment from
+`opt/manifests/*/kuberay/openshift/params.env` (collector namespace and labels for
+metrics NetworkPolicies). Refresh snapshots with `make update-manifests` when
+bumping the pinned KubeRay SHAs.
 
 ## License
 

@@ -19,9 +19,9 @@ package controller
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 
-	. "github.com/onsi/gomega"
 	"github.com/opendatahub-io/odh-platform-utilities/api/common"
 	"github.com/opendatahub-io/odh-platform-utilities/framework/controller/actions/gc"
 	"github.com/opendatahub-io/odh-platform-utilities/framework/controller/types"
@@ -102,56 +102,39 @@ func TestStampPartOfLabels(t *testing.T) {
 	}
 }
 
-func TestRenderKustomizePodMonitor(t *testing.T) {
-	for _, tc := range []struct {
-		name  string
-		state common.ManagementState
-		want  string
-	}{
-		{name: "default", want: "--feature-gates=RayClusterNetworkPolicy=true,RayClusterMTLS=true,RayClusterPodMonitor=true"},
-		{name: "managed", state: common.Managed, want: "--feature-gates=RayClusterNetworkPolicy=true,RayClusterMTLS=true,RayClusterPodMonitor=true"},
-		{name: "removed", state: common.Removed, want: "--feature-gates=RayClusterNetworkPolicy=true,RayClusterMTLS=true,RayClusterPodMonitor=false"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			g := NewWithT(t)
-			rr := &types.ReconciliationRequest{
-				Instance:  &componentsv1alpha1.Ray{Spec: componentsv1alpha1.RaySpec{PodMonitor: tc.state}},
-				Manifests: []types.ManifestInfo{{Path: "kuberay", ContextDir: "openshift"}},
-			}
-			render := RenderKustomize(filepath.Join("testdata", "manifests"), func(context.Context, *types.ReconciliationRequest) (string, error) {
-				return "test-apps", nil
+func TestRenderKustomizeDoesNotInjectRayClusterPodMonitorGate(t *testing.T) {
+	t.Run("podMonitor state does not alter feature gates", func(t *testing.T) {
+		for _, state := range []common.ManagementState{"", common.Managed, common.Removed} {
+			t.Run(string(state), func(t *testing.T) {
+				rr := &types.ReconciliationRequest{
+					Instance:  &componentsv1alpha1.Ray{Spec: componentsv1alpha1.RaySpec{PodMonitor: state}},
+					Manifests: []types.ManifestInfo{{Path: "kuberay", ContextDir: "openshift"}},
+				}
+				render := RenderKustomize(filepath.Join("testdata", "manifests"), func(context.Context, *types.ReconciliationRequest) (string, error) {
+					return "test-apps", nil
+				})
+				if err := render(t.Context(), rr); err != nil {
+					t.Fatalf("render: %v", err)
+				}
+				dep := findResource(t, indexByGVK(rr.Resources), gvk{"apps/v1", "Deployment"}, "kuberay-operator")
+				containers, _, err := unstructured.NestedSlice(dep.Object, "spec", "template", "spec", "containers")
+				if err != nil {
+					t.Fatalf("read containers: %v", err)
+				}
+				args, _, err := unstructured.NestedStringSlice(containers[0].(map[string]any), "args")
+				if err != nil {
+					t.Fatalf("read args: %v", err)
+				}
+				want := "--feature-gates=RayClusterNetworkPolicy=true,RayClusterMTLS=true"
+				if args[1] != want {
+					t.Fatalf("args = %v, want leader-elect + %q", args, want)
+				}
+				for _, arg := range args {
+					if strings.Contains(arg, "RayClusterPodMonitor") {
+						t.Fatalf("render must not inject removed gate RayClusterPodMonitor: %q", arg)
+					}
+				}
 			})
-			g.Expect(render(t.Context(), rr)).To(Succeed())
-			dep := findResource(t, indexByGVK(rr.Resources), gvk{"apps/v1", "Deployment"}, "kuberay-operator")
-			containers, _, err := unstructured.NestedSlice(dep.Object, "spec", "template", "spec", "containers")
-			g.Expect(err).NotTo(HaveOccurred())
-			args, _, err := unstructured.NestedStringSlice(containers[0].(map[string]any), "args")
-			g.Expect(err).NotTo(HaveOccurred())
-			g.Expect(args).To(Equal([]string{"--leader-elect=true", tc.want}))
-			before := dep.DeepCopy()
-			g.Expect(setPodMonitorFeatureGate(rr.Resources, tc.state != common.Removed)).To(Succeed())
-			after := findResource(t, indexByGVK(rr.Resources), gvk{"apps/v1", "Deployment"}, "kuberay-operator")
-			g.Expect(after.Object).To(Equal(before.Object), "rendering an unchanged gate must be idempotent")
-		})
-	}
-}
-
-func TestSetPodMonitorFeatureGateAddsMissingFlag(t *testing.T) {
-	g := NewWithT(t)
-	obj := unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "apps/v1", "kind": "Deployment", "metadata": map[string]any{"name": "kuberay-operator"},
-		"spec": map[string]any{"template": map[string]any{"spec": map[string]any{"containers": []any{
-			map[string]any{"name": "kuberay-operator"}, map[string]any{"name": "proxy", "args": []any{"--secure-listen-address=:8443"}},
-		}}}},
-	}}
-	resources := []unstructured.Unstructured{obj}
-	g.Expect(setPodMonitorFeatureGate(resources, false)).To(Succeed())
-	containers, _, err := unstructured.NestedSlice(obj.Object, "spec", "template", "spec", "containers")
-	g.Expect(err).NotTo(HaveOccurred())
-	args, _, err := unstructured.NestedStringSlice(containers[0].(map[string]any), "args")
-	g.Expect(err).NotTo(HaveOccurred())
-	g.Expect(args).To(Equal([]string{"--feature-gates=RayClusterPodMonitor=false"}))
-	proxyArgs, _, err := unstructured.NestedStringSlice(containers[1].(map[string]any), "args")
-	g.Expect(err).NotTo(HaveOccurred())
-	g.Expect(proxyArgs).To(Equal([]string{"--secure-listen-address=:8443"}))
+		}
+	})
 }
