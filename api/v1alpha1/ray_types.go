@@ -33,9 +33,11 @@ type RaySpec struct {
 	// +optional
 	ApplicationsNamespace string `json:"applicationsNamespace,omitempty"`
 
-	// PodMonitor controls automatic UWM monitoring for Ray workloads.
-	// Removed deletes existing owned PodMonitors and metrics ingress policies.
-	// Defaults to Managed when omitted.
+	// PodMonitor is projected from the DataScienceCluster for API compatibility.
+	// It no longer changes operator behavior: KubeRay dropped the RayClusterPodMonitor
+	// feature gate (opendatahub-io/kuberay#284). Workload metrics monitoring is opt-in
+	// per RayCluster via annotation; see the Monitoring section in README.md.
+	// Allowed values are Managed and Removed; default Managed when omitted.
 	// +kubebuilder:validation:Enum=Managed;Removed
 	// +kubebuilder:default=Managed
 	// +optional
