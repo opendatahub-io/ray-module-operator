@@ -78,6 +78,7 @@ jobs:
       - uses: helm/kind-action@v1.12.0
         with:
           cluster_name: ray-module-operator-test-e2e
+          wait: 120s
 
       - name: Run e2e tests
         run: make test-e2e
@@ -96,9 +97,24 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
 
-      - uses: helm/kind-action@v1.12.0
+      - name: Create kind cluster
+        id: kind-cluster
+        uses: helm/kind-action@v1.12.0
+        continue-on-error: true
         with:
           cluster_name: ray-module-operator-test-e2e-kustomize
+          wait: 120s
+
+      - name: Delete failed kind cluster before retry
+        if: steps.kind-cluster.outcome == 'failure'
+        run: kind delete cluster --name ray-module-operator-test-e2e-kustomize || true
+
+      - name: Retry kind cluster on etcd/CNI flake
+        if: steps.kind-cluster.outcome == 'failure'
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: ray-module-operator-test-e2e-kustomize
+          wait: 120s
 
       - name: Run e2e tests
         run: make test-e2e
