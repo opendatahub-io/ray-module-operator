@@ -8,4 +8,6 @@ are separate templates because they contain user-configurable values.
 {{- $bundle = replace "__OPERATOR_IMAGE__" (printf "%s:%s" .Values.image.repository .Values.image.tag) $bundle -}}
 {{- $bundle = replace "__KUBERAY_OPERATOR_IMAGE__" .Values.relatedImages.kuberayOperator $bundle -}}
 {{- $bundle = replace "__KUBE_RBAC_PROXY_IMAGE__" .Values.relatedImages.kubeRbacProxy $bundle -}}
+{{- $bundle = replace "__RAY_HISTORY_SERVER_IMAGE__" .Values.relatedImages.rayHistoryServer $bundle -}}
+{{- $bundle = replace "__RAY_HISTORY_COLLECTOR_IMAGE__" .Values.relatedImages.rayHistoryCollector $bundle -}}
 {{ $bundle }}

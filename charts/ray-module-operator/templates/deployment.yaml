@@ -41,6 +41,10 @@ spec:
               value: {{ .Values.relatedImages.kuberayOperator }}
             - name: RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE
               value: {{ .Values.relatedImages.kubeRbacProxy }}
+            - name: RELATED_IMAGE_RAY_HISTORY_SERVER
+              value: {{ .Values.relatedImages.rayHistoryServer }}
+            - name: RELATED_IMAGE_RAY_HISTORY_COLLECTOR
+              value: {{ .Values.relatedImages.rayHistoryCollector }}
           ports:
             - name: health
               containerPort: 8081

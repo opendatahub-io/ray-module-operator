@@ -43,6 +43,8 @@ const extKeyWritableManifests = "ray.writableManifests"
 var imageParamMap = map[string]string{
 	"odh-kuberay-operator-controller-image": "RELATED_IMAGE_ODH_KUBERAY_OPERATOR_CONTROLLER_IMAGE",
 	"odh-kube-rbac-proxy-image":             "RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE",
+	"ray-history-server-image":              "RELATED_IMAGE_RAY_HISTORY_SERVER",
+	"ray-history-collector-image":           "RELATED_IMAGE_RAY_HISTORY_COLLECTOR",
 }
 
 // applyImageParamsAction copies vendored manifests to a writable temp dir,
