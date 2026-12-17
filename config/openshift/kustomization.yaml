@@ -41,6 +41,20 @@ vars:
     apiVersion: v1
   fieldref:
     fieldpath: data.odh-kube-rbac-proxy-image
+- name: ray-history-server-image
+  objref:
+    kind: ConfigMap
+    name: ray-module-operator-config
+    apiVersion: v1
+  fieldref:
+    fieldpath: data.ray-history-server-image
+- name: ray-history-collector-image
+  objref:
+    kind: ConfigMap
+    name: ray-module-operator-config
+    apiVersion: v1
+  fieldref:
+    fieldpath: data.ray-history-collector-image
 
 resources:
 - ../default

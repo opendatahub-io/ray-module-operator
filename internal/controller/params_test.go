@@ -62,10 +62,12 @@ func TestApplyParams_OverridesNamespace(t *testing.T) {
 
 func TestApplyParams_EnvVarOverride(t *testing.T) {
 	dir := t.TempDir()
-	writeTestParams(t, dir, "namespace=opendatahub\nodh-kuberay-operator-controller-image=quay.io/default:v1\nodh-kube-rbac-proxy-image=quay.io/proxy:old\n")
+	writeTestParams(t, dir, "namespace=opendatahub\nodh-kuberay-operator-controller-image=quay.io/default:v1\nodh-kube-rbac-proxy-image=quay.io/proxy:old\nray-history-server-image=quay.io/hs:old\nray-history-collector-image=quay.io/collector:old\n")
 
 	t.Setenv("RELATED_IMAGE_ODH_KUBERAY_OPERATOR_CONTROLLER_IMAGE", "registry.redhat.io/kuberay:v2.0")
 	t.Setenv("RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE", "registry.redhat.io/proxy:v2.0")
+	t.Setenv("RELATED_IMAGE_RAY_HISTORY_SERVER", "registry.redhat.io/hs:v2.0")
+	t.Setenv("RELATED_IMAGE_RAY_HISTORY_COLLECTOR", "registry.redhat.io/collector:v2.0")
 
 	err := applyParams(dir, imageParamMap)
 	if err != nil {
@@ -78,6 +80,12 @@ func TestApplyParams_EnvVarOverride(t *testing.T) {
 	}
 	if got["odh-kube-rbac-proxy-image"] != "registry.redhat.io/proxy:v2.0" {
 		t.Errorf("rbac proxy image = %q, want override", got["odh-kube-rbac-proxy-image"])
+	}
+	if got["ray-history-server-image"] != "registry.redhat.io/hs:v2.0" {
+		t.Errorf("history server image = %q, want override", got["ray-history-server-image"])
+	}
+	if got["ray-history-collector-image"] != "registry.redhat.io/collector:v2.0" {
+		t.Errorf("history collector image = %q, want override", got["ray-history-collector-image"])
 	}
 }
 

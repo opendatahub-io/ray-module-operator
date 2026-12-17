@@ -867,12 +867,14 @@ data:
   odh-kube-rbac-proxy-image: __KUBE_RBAC_PROXY_IMAGE__
   odh-kuberay-operator-controller-image: __KUBERAY_OPERATOR_IMAGE__
   odh-ray-module-operator-image: __OPERATOR_IMAGE__
+  ray-history-collector-image: __RAY_HISTORY_COLLECTOR_IMAGE__
+  ray-history-server-image: __RAY_HISTORY_SERVER_IMAGE__
 kind: ConfigMap
 metadata:
   labels:
     app.kubernetes.io/component: ray-module-operator
     app.kubernetes.io/name: ray-module-operator
-  name: ray-module-operator-config-9tm8ddgt9f
+  name: ray-module-operator-config-hf9fhhtf4m
   namespace: __OPERATOR_NAMESPACE__
 ---
 apiVersion: v1
